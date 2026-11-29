@@ -93,7 +93,12 @@
 
       <hr class="hr">
       <div class="form-grid">
-        <div class="field spanall"><span class="field-label">テーマ色</span>
+        <div class="field"><label for="colorMode">配色</label>
+          <select class="text-input" id="colorMode">
+            <option value="color">カラー</option>
+            <option value="mono">白黒(モノクロ印刷向け)</option>
+          </select></div>
+        <div class="field spanall" id="colorField"><span class="field-label">テーマ色(カラーのとき)</span>
           <div class="swatches" id="colorSwatches">
             <button type="button" class="color-dot" data-c="#1f6feb" style="background:#1f6feb" aria-label="青"></button>
             <button type="button" class="color-dot" data-c="#06c755" style="background:#06c755" aria-label="LINEグリーン"></button>
@@ -103,6 +108,7 @@
             <button type="button" class="color-dot" data-c="#1e2126" style="background:#1e2126" aria-label="墨"></button>
             <input type="color" id="accent" value="#1f6feb" aria-label="好きな色">
           </div></div>
+        <p class="cap spanall" id="monoNote" hidden>白黒では、色・写真・ロゴ・QR画像がすべて白黒(グレー)になります。テーマ色は使いません。</p>
         <div class="field"><label for="font">書体</label>
           <select class="text-input" id="font">
             <option value="auto">デザインにおまかせ</option>

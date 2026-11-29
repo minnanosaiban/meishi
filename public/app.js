@@ -21,7 +21,7 @@ const FONTS = {
 
 const TEXT_IDS = ['name','kana','title','company','zip','address','tel','mail','url','snsLabel','sns',
   'q0label','q0text','q0place','q1label','q1text','q1place','backHead','intro','catch',
-  'accent','font','paper','cut','outMode','count','startPos','offX','offY'];
+  'accent','colorMode','font','paper','cut','outMode','count','startPos','offX','offY'];
 const CHECK_IDS = ['flip'];
 const SLOTS = ['photo','logo','qr0','qr1'];
 
@@ -148,6 +148,8 @@ function getState() {
   s.count = Math.max(1, Math.min(500, parseInt(s.count, 10) || 10));
   s.startPos = Math.max(1, Math.min(10, parseInt(s.startPos, 10) || 1));
   s.offX = parseFloat(s.offX) || 0; s.offY = parseFloat(s.offY) || 0;
+  s.mono = s.colorMode === 'mono';
+  if (s.mono) s.accent = '#2b2e34';
   s.front = frontDesign; s.back = backDesign;
   s.qrs = [0, 1].map(i => ({ label: s[`q${i}label`], text: s[`q${i}text`], img: images[`qr${i}`], place: s[`q${i}place`] }))
     .filter(q => q.img || q.text);
@@ -436,7 +438,14 @@ function renderCard(s, side, dpi, guide = false) {
     else if (s.back === 'qr') backQr(g, s, p);
     else if (s.back === 'brand') backBrand(g, s, p);
   }
+  if (s.mono) toGray(g.cv);
   return g.cv;
+}
+// 白黒: 仕上がったカードを丸ごとグレーにする(色・写真・ロゴ・QR画像すべて)
+function toGray(cv) {
+  const c = cv.getContext('2d'), d = c.getImageData(0, 0, cv.width, cv.height), a = d.data;
+  for (let i = 0; i < a.length; i += 4) { const y = 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2]; a[i] = a[i + 1] = a[i + 2] = y; }
+  c.putImageData(d, 0, 0);
 }
 
 // ───────────────────────── シート(A4) ─────────────────────────
@@ -554,6 +563,7 @@ function refresh() {
   if (s.qrs.some(q => !q.img && !qrMatrix(q.text))) warns.push('QRコードに変換できないURLがあります(長すぎる可能性)。');
   $('warn').textContent = warns.join(' '); $('warn').className = 'status' + (warns.length ? ' warn-text' : '');
   // 裏面の入力欄の出し分け
+  $('colorField').style.opacity = s.mono ? '.4' : ''; $('monoNote').hidden = !s.mono;
   document.querySelectorAll('[data-for]').forEach(el => { el.hidden = !el.dataset.for.split(' ').includes(s.back); });
   $('backNote').textContent = ({
     none: '裏面は印刷しません(表面だけのPDFになります)。',
