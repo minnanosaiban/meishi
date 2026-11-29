@@ -1,0 +1,13 @@
+{
+  "name": "meishi",
+  "private": true,
+  "version": "0.1.0",
+  "description": "名刺PDFメーカー(A4・エーワン51002/51481に印刷。ブラウザ完結・Cloudflare Pages)",
+  "scripts": {
+    "dev": "wrangler pages dev",
+    "deploy": "wrangler pages deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.105.0"
+  }
+}

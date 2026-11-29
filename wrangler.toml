@@ -1,0 +1,5 @@
+name = "meishi"
+compatibility_date = "2026-06-01"
+pages_build_output_dir = "public"
+
+# 完全にブラウザ内で完結する静的サイト(サーバー関数・D1は不要)。

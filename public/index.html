@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>名刺メーカー(A4・エーワン対応PDF)</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" sizes="192x192">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<meta name="description" content="名刺のPDFをブラウザだけで作る。エーワン51002・51481(A4・10面)に印刷でき、ラベルなしの紙用に切り取り線も選べます。LINEのQRコードや裏面の自己紹介にも対応。">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-left">
+      <h1 class="hero-title">名刺メーカー</h1>
+      <p class="hero-desc">A4・10面の名刺PDFを、ブラウザだけで。</p>
+
+      <div class="hero-shortcuts">
+        <div class="hero-shortcuts-title">送信なし・ローカルで完結</div>
+        <ul>
+          <li>入力内容・画像は外部へ送信されません</li>
+          <li>エーワン 51002・51481(91×55mm・10面)に合わせて配置</li>
+          <li>ラベルなしの紙には、細くて薄い切り取り線も入れられます</li>
+        </ul>
+      </div>
+
+      <div class="hero-theme-section">
+        <div class="hero-theme-head"><span class="hero-theme-title">表面のデザイン</span></div>
+        <div class="theme-grid three" id="frontGrid" role="tablist" aria-label="表面のデザイン">
+          <button type="button" class="theme-swatch selected" role="tab" data-v="simple">シンプル</button>
+          <button type="button" class="theme-swatch" role="tab" data-v="bar">ヘッダー帯</button>
+          <button type="button" class="theme-swatch" role="tab" data-v="qrbig">QR大きめ</button>
+          <button type="button" class="theme-swatch" role="tab" data-v="wafu">和風(明朝)</button>
+          <button type="button" class="theme-swatch" role="tab" data-v="dark">ダーク</button>
+          <button type="button" class="theme-swatch" role="tab" data-v="photo">顔写真つき</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <div class="browser-mock" aria-hidden="true">
+        <div class="browser-mock-bar">
+          <span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span>
+          <span class="browser-mock-url">meishi</span>
+        </div>
+        <div class="browser-mock-body">
+          <div class="mock-cards">
+            <div class="mock-card-wrap"><span class="mock-card-tag">表</span><canvas class="cv-card" id="heroFront"></canvas></div>
+            <div class="mock-card-wrap" id="heroBackWrap"><span class="mock-card-tag">裏</span><canvas class="cv-card" id="heroBack"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="workspace" id="workspace">
+  <section class="tool-panel">
+
+    <h2 class="panel-title">① 表面の内容を入力する</h2>
+    <p class="panel-lead">デザインは上の「表面のデザイン」で選べます。入力内容は、このブラウザに自動で保存されます(外部へは送信されません)。</p>
+    <div class="card">
+      <div class="form-grid">
+        <div class="field span2"><label for="name">氏名</label><input class="text-input" id="name" value="山田 太郎"></div>
+        <div class="field span2"><label for="kana">ふりがな・ローマ字</label><input class="text-input" id="kana" value="Taro Yamada"></div>
+        <div class="field span2"><label for="title">肩書き</label><input class="text-input" id="title" value="代表"></div>
+        <div class="field span2"><label for="company">会社名・屋号</label><input class="text-input" id="company" value="みんなの商店"></div>
+        <div class="field"><label for="zip">郵便番号</label><input class="text-input" id="zip" value="100-0001" placeholder="123-4567"></div>
+        <div class="field span2"><label for="address">住所</label><input class="text-input" id="address" value="東京都千代田区千代田1-1"></div>
+        <div class="field"><label for="tel">電話</label><input class="text-input" id="tel" value="03-1234-5678"></div>
+        <div class="field span2"><label for="mail">メール</label><input class="text-input" id="mail" value="info@example.com"></div>
+        <div class="field span2"><label for="url">Webサイト</label><input class="text-input" id="url" value="https://example.com"></div>
+        <div class="field"><label for="snsLabel">SNSの名前</label><input class="text-input" id="snsLabel" value="X" placeholder="X / Instagram など"></div>
+        <div class="field span2"><label for="sns">SNSのID</label><input class="text-input" id="sns" value="@example"></div>
+      </div>
+
+      <hr class="hr">
+      <div class="form-grid">
+        <div class="field span2"><span class="field-label">顔写真(「顔写真つき」と裏面で使います)</span>
+          <div class="imgslot" data-slot="photo">
+            <label class="btn-outline btn-sm filebtn">選ぶ<input type="file" accept="image/*"></label>
+            <img class="slot-thumb" alt="" hidden><button type="button" class="btn-outline btn-sm slot-clear" hidden>外す</button>
+          </div></div>
+        <div class="field span2"><span class="field-label">ロゴ(「シンプル」「ヘッダー帯」「和風」と裏面で使います)</span>
+          <div class="imgslot" data-slot="logo">
+            <label class="btn-outline btn-sm filebtn">選ぶ<input type="file" accept="image/*"></label>
+            <img class="slot-thumb" alt="" hidden><button type="button" class="btn-outline btn-sm slot-clear" hidden>外す</button>
+          </div></div>
+      </div>
+
+      <hr class="hr">
+      <div class="form-grid">
+        <div class="field spanall"><span class="field-label">テーマ色</span>
+          <div class="swatches" id="colorSwatches">
+            <button type="button" class="color-dot" data-c="#1f6feb" style="background:#1f6feb" aria-label="青"></button>
+            <button type="button" class="color-dot" data-c="#06c755" style="background:#06c755" aria-label="LINEグリーン"></button>
+            <button type="button" class="color-dot" data-c="#b93226" style="background:#b93226" aria-label="朱"></button>
+            <button type="button" class="color-dot" data-c="#e8850c" style="background:#e8850c" aria-label="オレンジ"></button>
+            <button type="button" class="color-dot" data-c="#7a3fb5" style="background:#7a3fb5" aria-label="紫"></button>
+            <button type="button" class="color-dot" data-c="#1e2126" style="background:#1e2126" aria-label="墨"></button>
+            <input type="color" id="accent" value="#1f6feb" aria-label="好きな色">
+          </div></div>
+        <div class="field"><label for="font">書体</label>
+          <select class="text-input" id="font">
+            <option value="auto">デザインにおまかせ</option>
+            <option value="gothic">ゴシック体</option>
+            <option value="mincho">明朝体</option>
+          </select></div>
+      </div>
+    </div>
+
+    <h2 class="panel-title" style="margin-top:16px">② QRコード(LINEなど)</h2>
+    <p class="panel-lead">URLを入れるとQRコードを作ります。LINEは「友だち追加」のURL(https://lin.ee/… など)がそのまま使えます。LINEアプリのQR画像を使いたい場合は画像を選んでください(画像が優先されます)。</p>
+    <div class="card">
+      <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+        <div class="qr-slot" data-qr="0">
+          <p class="sub-title">QR 1</p>
+          <div class="form-grid" style="grid-template-columns:1fr">
+            <div class="field"><label for="q0label">QRの下に出す文字</label><input class="text-input" id="q0label" value="LINE友だち追加"></div>
+            <div class="field"><label for="q0text">URL</label><input class="text-input" id="q0text" value="https://lin.ee/example" placeholder="https://lin.ee/xxxxxxx"></div>
+            <div class="field"><span class="field-label">またはQR画像</span>
+              <div class="imgslot" data-slot="qr0">
+                <label class="btn-outline btn-sm filebtn">画像を選ぶ<input type="file" accept="image/*"></label>
+                <img class="slot-thumb" alt="" hidden><button type="button" class="btn-outline btn-sm slot-clear" hidden>外す</button>
+              </div></div>
+            <div class="field"><label for="q0place">載せる場所</label>
+              <select class="text-input" id="q0place"><option value="front">表面</option><option value="back">裏面</option><option value="both">表面と裏面</option></select></div>
+          </div>
+        </div>
+        <div class="qr-slot" data-qr="1">
+          <p class="sub-title">QR 2(使わなければ空のまま)</p>
+          <div class="form-grid" style="grid-template-columns:1fr">
+            <div class="field"><label for="q1label">QRの下に出す文字</label><input class="text-input" id="q1label" value="公式サイト"></div>
+            <div class="field"><label for="q1text">URL</label><input class="text-input" id="q1text" value="" placeholder="https://example.com"></div>
+            <div class="field"><span class="field-label">またはQR画像</span>
+              <div class="imgslot" data-slot="qr1">
+                <label class="btn-outline btn-sm filebtn">画像を選ぶ<input type="file" accept="image/*"></label>
+                <img class="slot-thumb" alt="" hidden><button type="button" class="btn-outline btn-sm slot-clear" hidden>外す</button>
+              </div></div>
+            <div class="field"><label for="q1place">載せる場所</label>
+              <select class="text-input" id="q1place"><option value="front">表面</option><option value="back" selected>裏面</option><option value="both">表面と裏面</option></select></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap" style="margin-top:10px">※印刷したら、スマホで読み取れるか必ず確かめてください。小さすぎると読み取りにくくなります(1つなら大きく載ります)。</p>
+    </div>
+
+    <h2 class="panel-title" style="margin-top:16px">③ 裏面を選ぶ</h2>
+    <div class="card">
+      <div class="theme-grid two" id="backGrid" role="tablist" aria-label="裏面のデザイン" style="max-width:640px;grid-template-columns:repeat(4,1fr)">
+        <button type="button" class="theme-swatch" role="tab" data-v="none">裏面なし</button>
+        <button type="button" class="theme-swatch selected" role="tab" data-v="intro">自己紹介</button>
+        <button type="button" class="theme-swatch" role="tab" data-v="qr">QR大きめ</button>
+        <button type="button" class="theme-swatch" role="tab" data-v="brand">ブランド面</button>
+      </div>
+      <div class="form-grid" style="margin-top:16px">
+        <div class="field span2" data-for="intro"><label for="backHead">見出し(自己紹介)</label><input class="text-input" id="backHead" value="PROFILE"></div>
+        <div class="field spanall" data-for="intro"><label for="intro">自己紹介の文章(改行できます。入りきらない時は文字が自動で小さくなります)</label>
+          <textarea class="text-input" id="intro" rows="5">はじめまして、山田です。地域のお店づくりをお手伝いしています。
+趣味は釣りとコーヒー。お気軽にお声がけください。LINEからのご相談も歓迎です。</textarea></div>
+        <div class="field spanall" data-for="qr brand"><label for="catch">キャッチコピー</label><input class="text-input" id="catch" value="お気軽にLINEでご相談ください"></div>
+      </div>
+      <p class="cap" id="backNote" style="margin-top:10px"></p>
+    </div>
+
+    <h2 class="panel-title" style="margin-top:16px">④ 用紙・印刷の設定</h2>
+    <div class="card">
+      <div class="form-grid">
+        <div class="field span2"><label for="paper">用紙</label>
+          <select class="text-input" id="paper">
+            <option value="a51002">エーワン 51002(標準・マイクロミシン)</option>
+            <option value="a51481">エーワン 51481(クリアエッジ)</option>
+            <option value="plain">ラベルなし(普通紙・厚紙に印刷してカット)</option>
+          </select></div>
+        <div class="field span2"><label for="cut">区切り線(はさみ・カッター用)</label>
+          <select class="text-input" id="cut">
+            <option value="none">なし(エーワンの用紙はこちら)</option>
+            <option value="line">細くて薄い線でカード全体を区切る</option>
+            <option value="marks">四隅のトンボ(目印)だけ</option>
+          </select></div>
+        <div class="field"><label for="outMode">出力するページ</label>
+          <select class="text-input" id="outMode">
+            <option value="both">表と裏(交互)</option>
+            <option value="front">表面だけ</option>
+            <option value="back">裏面だけ</option>
+          </select></div>
+        <div class="field"><label for="count">作る枚数</label><input class="text-input" type="number" id="count" value="10" min="1" max="500" step="1"></div>
+        <div class="field"><label for="startPos">使い始める位置(1〜10)</label><input class="text-input" type="number" id="startPos" value="1" min="1" max="10" step="1"></div>
+        <div class="field"><label for="offX">位置の微調整 左右(mm)</label><input class="text-input" type="number" id="offX" value="0" min="-5" max="5" step="0.1"></div>
+        <div class="field"><label for="offY">位置の微調整 上下(mm)</label><input class="text-input" type="number" id="offY" value="0" min="-5" max="5" step="0.1"></div>
+      </div>
+      <div class="toolbar" style="margin-top:12px">
+        <label class="check"><input type="checkbox" id="flip" checked> 裏面ページは左右の並びを入れ替える(両面印刷・長辺とじ向け)</label>
+      </div>
+      <p class="cap" style="margin-top:8px">※「使い始める位置」は、一部を使い終えたシートの続きに印刷するときに使います(左上が1、右へ数えて下の段へ進みます)。<br>※51481も同じ91×55mm・10面(余白 上下11mm・左右14mm)として配置します。実物でズレる場合は微調整で合わせてください。まず普通紙に試し刷りし、ラベル用紙に重ねて光に透かすと確認できます。</p>
+    </div>
+
+    <h2 class="panel-title" style="margin-top:16px">⑤ 確認してPDFを作る</h2>
+    <div class="card">
+      <div class="sub-title">名刺(実寸 91×55mm)</div>
+      <div class="card-preview">
+        <div class="mock-card-wrap"><span class="mock-card-tag">表</span><canvas class="cv-card" id="cvFront"></canvas></div>
+        <div class="mock-card-wrap" id="cvBackWrap"><span class="mock-card-tag">裏</span><canvas class="cv-card" id="cvBack"></canvas></div>
+      </div>
+      <p class="status" id="warn" style="margin-top:10px"></p>
+
+      <hr class="hr">
+      <div class="sub-title">A4シートのイメージ</div>
+      <div class="sheet-preview" id="sheets"></div>
+      <p class="cap" id="sheetInfo" style="margin-top:10px"></p>
+
+      <div class="toolbar" style="margin-top:14px">
+        <button type="button" class="btn-primary" id="make">PDFを作る</button>
+      </div>
+      <progress id="prog" value="0" max="1" hidden></progress>
+      <p class="status" id="msg"></p>
+      <div id="out"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-info" id="disclaimer">
+  <div class="card">
+    <div class="shead">■ 印刷のコツ</div>
+    <p class="cap">※印刷の設定は「実際のサイズ(100%・倍率なし)」にしてください。「用紙に合わせる」「拡大縮小」は、名刺がずれる原因になります。</p>
+    <p class="cap">※プリンターの「ふち無し」「フチなし印刷」はオフにしてください。</p>
+    <p class="cap">※用紙の種類は、エーワンのパッケージの案内に合わせて選んでください。</p>
+  </div>
+  <div class="card">
+    <div class="shead">■ 免責事項</div>
+    <p class="cap">※本ツールは無保証で提供されます(現状有姿)。入力内容・画像はすべてお使いのブラウザ内で処理され、外部へは送信されませんが、ご利用環境に起因する情報漏えいについて作成者は責任を負いません。</p>
+    <p class="cap">※本ツールの利用により生じたいかなる損害(印刷ミス・用紙の無駄を含む)についても作成者は責任を負いません。まず普通紙で試し刷りしてから、実際の用紙に印刷してください。</p>
+    <p class="cap">※「エーワン」はエーワン株式会社の登録商標です。本ツールは同社とは関係のない個人制作で、型番は用紙を選ぶ目安として記載しています。</p>
+  </div>
+</footer>
+
+<script src="vendor/qrcode/qrcode.js"></script>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>
