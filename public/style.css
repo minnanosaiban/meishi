@@ -65,3 +65,8 @@ input:focus, textarea:focus, select:focus { outline: 2px solid #c8bca6; border-c
 #cvBack[hidden] { display: none; }
 .qrrow { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; }
 .field[hidden] { display: none; }
+
+.tpl button { display: flex; flex-direction: column; gap: 6px; align-items: stretch; padding: 6px 6px 8px; }
+.tpl button canvas { display: block; width: 100%; aspect-ratio: 91 / 55; height: auto; border: 1px solid var(--line); background: #fff; }
+.tpl button span { text-align: center; font-size: 13px; }
+.tpl button.on { background: #fff; color: var(--accent); border: 2px solid var(--accent); padding: 5px 5px 7px; font-weight: 600; }

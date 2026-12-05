@@ -307,7 +307,30 @@ async function run(btn, fn) {
 }
 
 // ───────────────────────── 起動 ─────────────────────────
+// 選択肢のイメージ(見本の内容で描く)
+function drawThumbs() {
+  const sample = {
+    name: '傍聴 花子', romaji: 'Hanako Bocho', tagline: '傍聴歴3年 / 刑事裁判が中心です',
+    lines: ['X  @example', 'mail  you@example.com'],
+    intro: 'はじめまして。傍聴歴3年で、刑事裁判を中心に通っています。感想を話せる仲間を探しています。お気軽にお声がけください。',
+  };
+  const q = n => [['https://lin.ee/sample', 'LINE友だち追加'], ['https://instagram.com/sample', 'Instagram'], ['https://x.com/sample', 'X']].slice(0, n).map(([text, label]) => ({ text, label }));
+  document.querySelectorAll('[data-thumb]').forEach(b => {
+    const v = b.dataset.thumb, cv = b.querySelector('canvas');
+    let card;
+    if (v === 'none') {
+      const g = new G(120); g.rect(0, 0, CARD_W, CARD_H, '#f1eee8');
+      g.c.fillStyle = '#a39d92'; g.c.textAlign = 'center'; g.c.font = `${4 * g.k}px ${SANS}`; g.c.fillText('印刷しない', CARD_W / 2 * g.k, 30 * g.k);
+      card = g.cv;
+    } else if (v === 'intro') card = renderCard({ ...sample, back: 'intro', qrs: [] }, 120, 'back');
+    else if (v === 'qr') card = renderCard({ ...sample, back: 'qr', qrs: q(2) }, 120, 'back');
+    else card = renderCard({ ...sample, tpl: v, qrs: q(v === 'multi' ? 3 : 1) }, 120);
+    cv.width = card.width; cv.height = card.height; cv.getContext('2d').drawImage(card, 0, 0);
+  });
+}
+
 function init() {
+  drawThumbs();
   load();
   for (const id of IDS) $(id).addEventListener('input', schedule);
   $('cut').addEventListener('change', save);

@@ -31,10 +31,10 @@
   <section class="form">
 
     <div class="group">
-      <span class="label">デザイン</span>
-      <div class="tpl" id="tpl" role="radiogroup" aria-label="デザイン">
-        <button type="button" role="radio" data-v="single" class="on">QRが1つ(大きめ)</button>
-        <button type="button" role="radio" data-v="multi">QRが2〜3つ</button>
+      <span class="label">名刺デザイン</span>
+      <div class="tpl" id="tpl" role="radiogroup" aria-label="名刺デザイン">
+        <button type="button" role="radio" data-v="single" data-thumb="single" class="on"><canvas></canvas><span>QRが1つ(大きめ)</span></button>
+        <button type="button" role="radio" data-v="multi" data-thumb="multi"><canvas></canvas><span>QRが2〜3つ</span></button>
       </div>
     </div>
 
@@ -77,11 +77,11 @@
     </div>
 
     <div class="group">
-      <span class="label">裏面</span>
-      <div class="tpl" id="backSel" role="radiogroup" aria-label="裏面">
-        <button type="button" role="radio" data-v="none" class="on">なし</button>
-        <button type="button" role="radio" data-v="intro">自己紹介</button>
-        <button type="button" role="radio" data-v="qr">QRコード</button>
+      <span class="label">裏面デザイン</span>
+      <div class="tpl" id="backSel" role="radiogroup" aria-label="裏面デザイン">
+        <button type="button" role="radio" data-v="none" data-thumb="none" class="on"><canvas></canvas><span>なし</span></button>
+        <button type="button" role="radio" data-v="intro" data-thumb="intro"><canvas></canvas><span>自己紹介</span></button>
+        <button type="button" role="radio" data-v="qr" data-thumb="qr"><canvas></canvas><span>QRコード</span></button>
       </div>
     </div>
     <label class="field" id="introField" hidden>自己紹介の文章
