@@ -1,4 +1,4 @@
-// 傍聴名刺: 入力 → 名刺(canvas) → PNG / A4・10面PDF。すべてブラウザ内で完結。
+// 傍聴名刺: 入力 → 名刺(canvas) → A4・10面PDF。すべてブラウザ内で完結。
 // 座標はmm、文字サイズはpt。
 
 const $ = id => document.getElementById(id);
@@ -10,13 +10,15 @@ const STORE = 'bocho-meishi-v1';
 
 const SANS = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","YuGothic","Meiryo","Noto Sans JP",sans-serif';
 
-const IDS = ['name', 'romaji', 'tagline', 'contact', 'qr'];
+const IDS = ['name', 'romaji', 'tagline', 'contact', 'qr', 'qrLabel', 'intro'];
 const DEFAULTS = {
   name: '傍聴 花子',
   romaji: 'Hanako Bocho',
   tagline: '傍聴歴3年 / 刑事裁判が中心です',
   contact: 'X  @example\nmail  you@example.com',
   qr: '',
+  qrLabel: 'LINE友だち追加',
+  intro: '',
 };
 
 // ───────────────────────── 描画ラッパ(mm単位) ─────────────────────────
@@ -42,7 +44,7 @@ class G {
     const oo = { ...o, size };
     this.font(oo);
     this.c.fillStyle = o.color;
-    this.c.textAlign = 'left';
+    this.c.textAlign = o.center ? 'center' : 'left';
     this.c.textBaseline = 'alphabetic';
     if (o.maxW && this.measure(s, oo) > o.maxW) this.c.fillText(s, x * this.k, y * this.k, o.maxW * this.k);
     else this.c.fillText(s, x * this.k, y * this.k);
@@ -95,7 +97,7 @@ function drawQR(g, text, x, y, S, color) {
 function getState() {
   const s = {};
   for (const id of IDS) s[id] = $(id).value;
-  s.name = s.name.trim(); s.romaji = s.romaji.trim(); s.tagline = s.tagline.trim(); s.qr = s.qr.trim();
+  s.name = s.name.trim(); s.romaji = s.romaji.trim(); s.tagline = s.tagline.trim(); s.qr = s.qr.trim(); s.qrLabel = s.qrLabel.trim(); s.intro = s.intro.trim();
   s.lines = s.contact.split(/\r?\n/).map(t => t.trim()).filter(Boolean).slice(0, 5);
   s.cut = $('cut').checked;
   return s;
@@ -117,12 +119,33 @@ function drawCard(g, s) {
   const lh = rows.length > 6 ? 3.7 : 4.3;
   const top = 31.5;
   rows.forEach((t, i) => g.text(t, 10, top + i * lh, { size: 6.6, family: SANS, color: soft, ls: 0.3, maxW: textW }));
-  if (hasQr) drawQR(g, s.qr, CARD_W - 9 - 22, 27, 22, '#000');
+  if (hasQr) {
+    const qx = CARD_W - 9 - 22;
+    drawQR(g, s.qr, qx, s.qrLabel ? 22 : 26, 22, '#000');
+    if (s.qrLabel) {
+      g.c.textAlign = 'center';
+      g.text(s.qrLabel, qx + 11, 49.5, { size: 5.6, family: SANS, color: soft, ls: 0.2, maxW: 24, center: true });
+    }
+  }
 }
 
-function renderCard(s, dpi) {
+// 裏面: 自己紹介の文章だけ。長いときは文字を小さくして収める
+function drawBack(g, s) {
+  g.rect(0, 0, CARD_W, CARD_H, '#ffffff');
+  const maxW = CARD_W - 20, maxH = CARD_H - 20;
+  let size = 7.6, lines, lh;
+  for (;;) {
+    lines = g.wrap(s.intro, maxW, { size, family: SANS, ls: 0.2 });
+    lh = size * PT * 1.75;
+    if (lines.length * lh <= maxH || size <= 4.4) break;
+    size -= 0.2;
+  }
+  lines.forEach((t, i) => g.text(t, 10, 10 + size * PT + i * lh, { size, family: SANS, color: '#4b4a48', ls: 0.2 }));
+}
+
+function renderCard(s, dpi, side = 'front') {
   const g = new G(dpi);
-  drawCard(g, s);
+  (side === 'back' ? drawBack : drawCard)(g, s);
   return g.cv;
 }
 
@@ -133,6 +156,13 @@ function refresh() {
   const cv = $('cv');
   cv.width = card.width; cv.height = card.height;
   cv.getContext('2d').drawImage(card, 0, 0);
+  const bk = $('cvBack');
+  bk.hidden = !s.intro;
+  if (s.intro) {
+    const b = renderCard(s, 300, 'back');
+    bk.width = b.width; bk.height = b.height;
+    bk.getContext('2d').drawImage(b, 0, 0);
+  }
   const hasQr = !!s.qr;
   $('msg').textContent = hasQr && !qrMatrix(s.qr) ? 'URLが長すぎてQRコードにできません。短くしてください。' : '';
 }
@@ -157,11 +187,6 @@ function download(blob, name) {
 }
 const toBlob = (cv, type, q) => new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('変換に失敗しました')), type, q));
 
-async function savePng() {
-  const cv = renderCard(getState(), 600);
-  download(await toBlob(cv, 'image/png'), '傍聴名刺.png');
-}
-
 function drawSheet(card, s, dpi) {
   const k = dpi / 25.4;
   const cv = document.createElement('canvas');
@@ -183,33 +208,41 @@ function drawSheet(card, s, dpi) {
   return cv;
 }
 
-// JPEG 1枚を貼っただけの最小PDF(A4)
-function buildPdf(jpeg, w, h) {
+// JPEGを貼っただけの最小PDF(A4・複数ページ)
+function buildPdf(pages) {
   const enc = new TextEncoder(), PW = 595.276, PH = 841.89;
   const parts = []; let offset = 0; const offs = [];
   const push = d => { const u = typeof d === 'string' ? enc.encode(d) : d; parts.push(u); offset += u.length; };
   const obj = (n, body) => { offs[n] = offset; push(`${n} 0 obj\n${body}\nendobj\n`); };
   push(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a, 0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
   obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
-  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`);
-  const content = `q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
-  obj(4, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
-  offs[5] = offset;
-  push(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
-  push(jpeg); push('\nendstream\nendobj\n');
-  const xref = offset;
-  let x = 'xref\n0 6\n0000000000 65535 f \n';
-  for (let i = 1; i <= 5; i++) x += `${String(offs[i]).padStart(10, '0')} 00000 n \n`;
-  push(x + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  obj(2, `<< /Type /Pages /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] /Count ${pages.length} >>`);
+  pages.forEach((pg, i) => {
+    const p = 3 + i * 3;
+    obj(p, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${p + 2} 0 R >> >> /Contents ${p + 1} 0 R >>`);
+    const content = `q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+    obj(p + 1, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+    offs[p + 2] = offset;
+    push(`${p + 2} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.data.length} >>\nstream\n`);
+    push(pg.data); push('\nendstream\nendobj\n');
+  });
+  const total = 3 + pages.length * 3, xref = offset;
+  let x = `xref\n0 ${total}\n0000000000 65535 f \n`;
+  for (let i = 1; i < total; i++) x += `${String(offs[i]).padStart(10, '0')} 00000 n \n`;
+  push(x + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(parts, { type: 'application/pdf' });
 }
 
+// 表面のページ、裏面があればその次のページ(全部同じ名刺なので、両面印刷でそのまま重なる)
 async function savePdf() {
   const s = getState();
-  const sheet = drawSheet(renderCard(s, 400), s, 300);
-  const jpeg = new Uint8Array(await (await toBlob(sheet, 'image/jpeg', 0.93)).arrayBuffer());
-  download(buildPdf(jpeg, sheet.width, sheet.height), '傍聴名刺_A4.pdf');
+  const sides = s.intro ? ['front', 'back'] : ['front'];
+  const pages = [];
+  for (const side of sides) {
+    const sheet = drawSheet(renderCard(s, 400, side), s, 300);
+    pages.push({ data: new Uint8Array(await (await toBlob(sheet, 'image/jpeg', 0.93)).arrayBuffer()), w: sheet.width, h: sheet.height });
+  }
+  download(buildPdf(pages), '傍聴名刺_A4.pdf');
 }
 
 async function run(btn, fn) {
@@ -222,7 +255,6 @@ function init() {
   load();
   for (const id of IDS) $(id).addEventListener('input', schedule);
   $('cut').addEventListener('change', save);
-  $('savePng').addEventListener('click', e => run(e.currentTarget, savePng));
   $('savePdf').addEventListener('click', e => run(e.currentTarget, savePdf));
   refresh();
 }

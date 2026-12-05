@@ -20,10 +20,10 @@
 <main class="layout">
 
   <section class="preview">
-    <canvas id="cv" aria-label="名刺のプレビュー"></canvas>
+    <canvas id="cv" aria-label="名刺の表面"></canvas>
+    <canvas id="cvBack" aria-label="名刺の裏面" hidden></canvas>
     <div class="actions">
-      <button type="button" class="btn primary" id="savePng">画像で保存(PNG)</button>
-      <button type="button" class="btn" id="savePdf">印刷用PDF(A4・10面)</button>
+      <button type="button" class="btn primary" id="savePdf">印刷用PDF(A4・10面)</button>
     </div>
     <p class="note" id="msg"></p>
   </section>
@@ -42,8 +42,15 @@
     <label class="field">連絡先 <small>(1行ずつ。最大5行)</small>
       <textarea id="contact" rows="4"></textarea>
     </label>
-    <label class="field">QRコードにするURL <small>(空なら表示しません)</small>
+    <label class="field">QRコードにするURL <small>(LINEの友だち追加URLなど。空なら表示しません)</small>
       <input id="qr" inputmode="url" placeholder="https://" autocomplete="off">
+    </label>
+
+    <label class="field">QRの下に出す文字 <small>(空なら表示しません)</small>
+      <input id="qrLabel" autocomplete="off">
+    </label>
+    <label class="field">裏面の自己紹介 <small>(空なら裏面なし)</small>
+      <textarea id="intro" rows="5"></textarea>
     </label>
 
     <label class="check"><input type="checkbox" id="cut"> 切り取り線を入れる(普通紙に印刷するとき)</label>
