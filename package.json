@@ -2,7 +2,7 @@
   "name": "meishi",
   "private": true,
   "version": "0.1.0",
-  "description": "名刺PDFメーカー(A4・エーワン51002/51481に印刷。ブラウザ完結・Cloudflare Pages)",
+  "description": "傍聴名刺(傍聴で出会った人に覚えてもらうための名刺メーカー。ブラウザ完結・Cloudflare Pages)",
   "scripts": {
     "dev": "wrangler pages dev",
     "deploy": "wrangler pages deploy"
