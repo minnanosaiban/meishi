@@ -10,14 +10,20 @@ const STORE = 'bocho-meishi-v1';
 
 const SANS = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","YuGothic","Meiryo","Noto Sans JP",sans-serif';
 
-const IDS = ['name', 'romaji', 'tagline', 'contact', 'qr', 'qrLabel', 'intro'];
+const IDS = ['name', 'romaji', 'tagline', 'contact', 'qr0', 'qrLabel0', 'qr1', 'qrLabel1', 'qr2', 'qrLabel2', 'intro'];
+let backMode = 'none';   // none / intro / qr
+let template = 'single';   // single: QR1つ / multi: QR2〜3つ
 const DEFAULTS = {
   name: '傍聴 花子',
   romaji: 'Hanako Bocho',
   tagline: '傍聴歴3年 / 刑事裁判が中心です',
   contact: 'X  @example\nmail  you@example.com',
-  qr: '',
-  qrLabel: 'LINE友だち追加',
+  qr0: '',
+  qrLabel0: 'LINE友だち追加',
+  qr1: '',
+  qrLabel1: 'Instagram',
+  qr2: '',
+  qrLabel2: 'X',
   intro: '',
 };
 
@@ -97,19 +103,25 @@ function drawQR(g, text, x, y, S, color) {
 function getState() {
   const s = {};
   for (const id of IDS) s[id] = $(id).value;
-  s.name = s.name.trim(); s.romaji = s.romaji.trim(); s.tagline = s.tagline.trim(); s.qr = s.qr.trim(); s.qrLabel = s.qrLabel.trim(); s.intro = s.intro.trim();
+  s.name = s.name.trim(); s.romaji = s.romaji.trim(); s.tagline = s.tagline.trim(); s.intro = s.intro.trim();
   s.lines = s.contact.split(/\r?\n/).map(t => t.trim()).filter(Boolean).slice(0, 5);
   s.cut = $('cut').checked;
+  s.tpl = template;
+  s.back = backMode;
+  // 入力のあるQRだけ(QRにできないURLは除く)
+  s.qrs = [0, 1, 2].map(i => ({ text: s['qr' + i].trim(), label: s['qrLabel' + i].trim() })).filter(q => q.text && qrMatrix(q.text));
+  s.hasBack = (backMode === 'intro' && !!s.intro) || (backMode === 'qr' && s.qrs.length > 0);
+  s.badQr = [0, 1, 2].some(i => s['qr' + i].trim() && !qrMatrix(s['qr' + i].trim()));
   return s;
 }
 
 // ───────────────────────── デザイン ─────────────────────────
-// 名前と連絡先を左に、QRを右下に
-function drawCard(g, s) {
+// QR1つ: 名前と連絡先を左に、QRを右下に
+function drawSingle(g, s) {
   g.rect(0, 0, CARD_W, CARD_H, '#ffffff');
   const ink = '#4b4a48', soft = '#85827d';
-  const hasQr = !!s.qr && qrMatrix(s.qr);
-  const textW = hasQr ? 45 : 71;
+  const qr = s.qrs[0];
+  const textW = qr ? 45 : 71;
   g.text(s.name, 10, 18, { size: 11, family: SANS, color: ink, ls: 1.6, maxW: textW });
   if (s.romaji) g.text(s.romaji, 10, 23.5, { size: 6.5, family: SANS, color: soft, ls: 0.4, maxW: textW });
 
@@ -119,18 +131,52 @@ function drawCard(g, s) {
   const lh = rows.length > 6 ? 3.7 : 4.3;
   const top = 31.5;
   rows.forEach((t, i) => g.text(t, 10, top + i * lh, { size: 6.6, family: SANS, color: soft, ls: 0.3, maxW: textW }));
-  if (hasQr) {
+  if (qr) {
     const qx = CARD_W - 9 - 22;
-    drawQR(g, s.qr, qx, s.qrLabel ? 22 : 26, 22, '#000');
-    if (s.qrLabel) {
-      g.c.textAlign = 'center';
-      g.text(s.qrLabel, qx + 11, 49.5, { size: 5.6, family: SANS, color: soft, ls: 0.2, maxW: 24, center: true });
-    }
+    drawQR(g, qr.text, qx, qr.label ? 22 : 26, 22, '#000');
+    if (qr.label) g.text(qr.label, qx + 11, 49.5, { size: 5.6, family: SANS, color: soft, ls: 0.2, maxW: 24, center: true });
   }
 }
 
-// 裏面: 自己紹介の文章だけ。長いときは文字を小さくして収める
-function drawBack(g, s) {
+// QR2〜3つ: 名前を左上、連絡先を右上、QRを下に横並び
+function drawMulti(g, s) {
+  g.rect(0, 0, CARD_W, CARD_H, '#ffffff');
+  const ink = '#4b4a48', soft = '#85827d';
+  g.text(s.name, 8, 14, { size: 11, family: SANS, color: ink, ls: 1.6, maxW: 36 });
+  if (s.romaji) g.text(s.romaji, 8.2, 19.5, { size: 6.5, family: SANS, color: soft, ls: 0.4, maxW: 36 });
+  const x = 50, maxW = CARD_W - x - 6;
+  const rows = [];
+  if (s.tagline) rows.push(g.wrap(s.tagline, maxW, { size: 5.6, family: SANS, ls: 0.2 })[0]);
+  s.lines.forEach(t => rows.push(t));
+  rows.slice(0, 5).forEach((t, i) => g.text(t, x, 9 + i * 3.6, { size: 5.6, family: SANS, color: soft, ls: 0.2, maxW }));
+
+  const n = s.qrs.length;
+  if (!n) return;
+  const S = 20, gap = n === 1 ? 0 : Math.min(14, (CARD_W - 16 - S * n) / (n - 1));
+  const total = S * n + gap * (n - 1), x0 = (CARD_W - total) / 2;
+  s.qrs.forEach((q, i) => {
+    const qx = x0 + i * (S + gap);
+    drawQR(g, q.text, qx, 25.5, S, "#000");
+    if (q.label) g.text(q.label, qx + S / 2, 49.5, { size: 5.2, family: SANS, color: soft, ls: 0.2, maxW: S + gap - 1, center: true });
+  });
+}
+
+// 裏面(QR): 入力のあるQRを大きく横並びに
+function drawBackQr(g, s) {
+  g.rect(0, 0, CARD_W, CARD_H, '#ffffff');
+  const n = s.qrs.length;
+  if (!n) return;
+  const S = [0, 32, 28, 23][n], gap = n === 1 ? 0 : (CARD_W - 16 - S * n) / (n - 1) > 12 ? 12 : (CARD_W - 16 - S * n) / (n - 1);
+  const total = S * n + gap * (n - 1), x0 = (CARD_W - total) / 2, y = s.qrs.some(q => q.label) ? 8 : 11;
+  s.qrs.forEach((q, i) => {
+    const qx = x0 + i * (S + gap);
+    drawQR(g, q.text, qx, y, S, '#000');
+    if (q.label) g.text(q.label, qx + S / 2, y + S + 6, { size: 6, family: SANS, color: '#85827d', ls: 0.2, maxW: S + gap - 1, center: true });
+  });
+}
+
+// 裏面(自己紹介): 文章だけ。長いときは文字を小さくして収める
+function drawIntro(g, s) {
   g.rect(0, 0, CARD_W, CARD_H, '#ffffff');
   const maxW = CARD_W - 20, maxH = CARD_H - 20;
   let size = 7.6, lines, lh;
@@ -145,7 +191,7 @@ function drawBack(g, s) {
 
 function renderCard(s, dpi, side = 'front') {
   const g = new G(dpi);
-  (side === 'back' ? drawBack : drawCard)(g, s);
+  (side === 'back' ? (s.back === 'qr' ? drawBackQr : drawIntro) : s.tpl === 'multi' ? drawMulti : drawSingle)(g, s);
   return g.cv;
 }
 
@@ -157,26 +203,36 @@ function refresh() {
   cv.width = card.width; cv.height = card.height;
   cv.getContext('2d').drawImage(card, 0, 0);
   const bk = $('cvBack');
-  bk.hidden = !s.intro;
-  if (s.intro) {
+  bk.hidden = !s.hasBack;
+  if (s.hasBack) {
     const b = renderCard(s, 300, 'back');
     bk.width = b.width; bk.height = b.height;
     bk.getContext('2d').drawImage(b, 0, 0);
   }
-  const hasQr = !!s.qr;
-  $('msg').textContent = hasQr && !qrMatrix(s.qr) ? 'URLが長すぎてQRコードにできません。短くしてください。' : '';
+  $('msg').textContent = s.badQr ? 'URLが長すぎてQRコードにできないものがあります。短くしてください。' : '';
 }
 let pending = 0;
 function schedule() { cancelAnimationFrame(pending); pending = requestAnimationFrame(() => { save(); refresh(); }); }
 
 function save() {
-  try { localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(IDS.map(id => [id, $(id).value])), cut: $('cut').checked })); } catch (e) { /* 保存できなくても動く */ }
+  try { localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(IDS.map(id => [id, $(id).value])), cut: $('cut').checked, tpl: template, back: backMode })); } catch (e) { /* 保存できなくても動く */ }
 }
 function load() {
   let d = {};
   try { d = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { d = {}; }
   for (const id of IDS) $(id).value = typeof d[id] === 'string' ? d[id] : DEFAULTS[id];
   $('cut').checked = !!d.cut;
+  setTemplate(d.tpl === 'multi' ? 'multi' : 'single');
+  setBack(['none', 'intro', 'qr'].includes(d.back) ? d.back : (d.intro ? 'intro' : 'none'));
+}
+function setBack(v) {
+  backMode = v;
+  document.querySelectorAll('#backSel button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  $('introField').hidden = v !== 'intro';
+}
+function setTemplate(v) {
+  template = v;
+  document.querySelectorAll('#tpl button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
 }
 // ───────────────────────── 出力 ─────────────────────────
 function download(blob, name) {
@@ -236,7 +292,7 @@ function buildPdf(pages) {
 // 表面のページ、裏面があればその次のページ(全部同じ名刺なので、両面印刷でそのまま重なる)
 async function savePdf() {
   const s = getState();
-  const sides = s.intro ? ['front', 'back'] : ['front'];
+  const sides = s.hasBack ? ['front', 'back'] : ['front'];
   const pages = [];
   for (const side of sides) {
     const sheet = drawSheet(renderCard(s, 400, side), s, 300);
@@ -255,6 +311,8 @@ function init() {
   load();
   for (const id of IDS) $(id).addEventListener('input', schedule);
   $('cut').addEventListener('change', save);
+  document.querySelectorAll('#backSel button').forEach(b => b.addEventListener('click', () => { setBack(b.dataset.v); schedule(); }));
+  document.querySelectorAll('#tpl button').forEach(b => b.addEventListener('click', () => { setTemplate(b.dataset.v); schedule(); }));
   $('savePdf').addEventListener('click', e => run(e.currentTarget, savePdf));
   refresh();
 }

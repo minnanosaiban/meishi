@@ -30,6 +30,14 @@
 
   <section class="form">
 
+    <div class="group">
+      <span class="label">デザイン</span>
+      <div class="tpl" id="tpl" role="radiogroup" aria-label="デザイン">
+        <button type="button" role="radio" data-v="single" class="on">QRが1つ(大きめ)</button>
+        <button type="button" role="radio" data-v="multi">QRが2〜3つ</button>
+      </div>
+    </div>
+
     <label class="field">名前
       <input id="name" autocomplete="off">
     </label>
@@ -42,16 +50,44 @@
     <label class="field">連絡先 <small>(1行ずつ。最大5行)</small>
       <textarea id="contact" rows="4"></textarea>
     </label>
-    <label class="field">QRコードにするURL <small>(LINEの友だち追加URLなど。空なら表示しません)</small>
-      <input id="qr" inputmode="url" placeholder="https://" autocomplete="off">
-    </label>
+    <p class="note">QRコードは空欄なら表示しません。「QRが1つ」のデザインでは、1つ目だけが使われます。</p>
+    <div class="qrrow">
+      <label class="field">QR 1のURL
+        <input id="qr0" inputmode="url" placeholder="https://" autocomplete="off">
+      </label>
+      <label class="field">QRの下の文字
+        <input id="qrLabel0" autocomplete="off">
+      </label>
+    </div>
+    <div class="qrrow">
+      <label class="field">QR 2のURL
+        <input id="qr1" inputmode="url" placeholder="https://" autocomplete="off">
+      </label>
+      <label class="field">QRの下の文字
+        <input id="qrLabel1" autocomplete="off">
+      </label>
+    </div>
+    <div class="qrrow">
+      <label class="field">QR 3のURL
+        <input id="qr2" inputmode="url" placeholder="https://" autocomplete="off">
+      </label>
+      <label class="field">QRの下の文字
+        <input id="qrLabel2" autocomplete="off">
+      </label>
+    </div>
 
-    <label class="field">QRの下に出す文字 <small>(空なら表示しません)</small>
-      <input id="qrLabel" autocomplete="off">
-    </label>
-    <label class="field">裏面の自己紹介 <small>(空なら裏面なし)</small>
+    <div class="group">
+      <span class="label">裏面</span>
+      <div class="tpl" id="backSel" role="radiogroup" aria-label="裏面">
+        <button type="button" role="radio" data-v="none" class="on">なし</button>
+        <button type="button" role="radio" data-v="intro">自己紹介</button>
+        <button type="button" role="radio" data-v="qr">QRコード</button>
+      </div>
+    </div>
+    <label class="field" id="introField" hidden>自己紹介の文章
       <textarea id="intro" rows="5"></textarea>
     </label>
+    <p class="note">裏面のQRコードは、上で入力したQRを大きく印刷します。</p>
 
     <label class="check"><input type="checkbox" id="cut"> 切り取り線を入れる(普通紙に印刷するとき)</label>
     <p class="note">入力内容はこのブラウザにだけ保存され、外部には送信されません。QRは印刷後、スマホで読み取れるか確かめてください。印刷は「実際のサイズ(100%)」で。PDFはA4・10面(91×55mm)のミシン目入り用紙用です。</p>

@@ -63,3 +63,5 @@ input:focus, textarea:focus, select:focus { outline: 2px solid #c8bca6; border-c
 .check input { width: auto; }
 #cvBack { display: block; width: 100%; aspect-ratio: 91 / 55; height: auto; margin-top: 12px; background: #fff; box-shadow: 0 2px 14px rgba(60, 50, 30, .16); }
 #cvBack[hidden] { display: none; }
+.qrrow { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; }
+.field[hidden] { display: none; }
